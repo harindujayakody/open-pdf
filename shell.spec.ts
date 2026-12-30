@@ -115,3 +115,31 @@ test("drawer header aligns and tap on backdrop dismisses in both themes", async 
     await expect(page.locator("aside")).not.toBeInViewport();
   }
 });
+test("clear data can be canceled and only clears Folio documents and history", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("other-setting", "kept"));
+  await page.locator(".doc").first().click();
+  await page.getByLabel("Go to page 2").click();
+  await page.getByLabel("Back", { exact: true }).click();
+  await expect(page.locator(".desk")).toContainText("Page 2");
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.getByText("Dark", { exact: true }).click();
+  await page.getByText("Clear data", { exact: true }).click();
+  await page.getByText("Cancel", { exact: true }).click();
+  await expect(page.locator(".settingsPanel")).toContainText("1 document");
+  await page.getByText("Clear data", { exact: true }).click();
+  await page.getByText("Delete local data", { exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Local data cleared");
+  await page.reload();
+  await expect(page.locator(".desk")).toContainText("Open a PDF");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("other-setting"),
+      localStorage.activity,
+      Object.keys(localStorage).some((k) => k.startsWith("reading:")),
+    ]),
+  ).toEqual(["kept", "[]", false]);
+});

@@ -9,6 +9,7 @@ export type Entry = {
   size: number;
   opened: number;
   page: number;
+  count?: number;
 };
 const native = Capacitor.isNativePlatform();
 const directory =
@@ -35,7 +36,7 @@ export async function list(): Promise<Entry[]> {
 }
 export async function remember(
   id: string,
-  changes: Partial<Pick<Entry, "page" | "opened" | "name">>,
+  changes: Partial<Pick<Entry, "page" | "opened" | "name" | "count">>,
 ) {
   const tx = (await db).transaction("index", "readwrite");
   const record = await tx.store.get(id);
@@ -208,4 +209,36 @@ export async function download(file: File) {
   }
   const { uri } = await Filesystem.getUri(target);
   await exporter.save({ uri, name });
+}
+
+// Only remove the app's own storage. Never follow external export destinations.
+export async function clearData() {
+  const database = await db;
+  if (native) {
+    for (const dir of [
+      { directory: Directory.Cache, path: "outgoing" },
+      { directory, path: "library" },
+    ]) {
+      const root = await Filesystem.readdir({
+        directory: dir.directory,
+        path: "",
+      });
+      if (
+        root.files.some(
+          (item) => item.name === dir.path && item.type === "directory",
+        )
+      ) {
+        await Filesystem.rmdir({ ...dir, recursive: true });
+      }
+    }
+  }
+  const tx = database.transaction(["index", "files"], "readwrite");
+  await Promise.all([
+    tx.objectStore("files").clear(),
+    tx.objectStore("index").clear(),
+    tx.done,
+  ]);
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith("reading:") || ["activity", "hiddenSamples"].includes(k))
+      localStorage.removeItem(k);
 }

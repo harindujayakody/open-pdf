@@ -156,51 +156,18 @@ header strong {
   width: 22px;
   height: 22px;
 }
-.compact header {
-  height: 57px;
-}
-.compact {
-  box-shadow: 0 1px 0 var(--line) !important;
-}
 main {
   padding-bottom: 24px;
   animation: enter 0.32s var(--ease);
 }
-.hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--brand) url("/folio.svg") right 6% center / auto 108%
-    no-repeat;
-  color: white;
-  padding: 38px 40px;
-  border-radius: 23px;
-}
+
 h1 {
   font-size: 36px;
   font-weight: 750;
   line-height: 1.2;
   letter-spacing: -1.5px;
 }
-.hero p {
-  color: white;
-  margin: 8px 0 22px;
-  font-size: 15px;
-}
-.hero button {
-  color: #162339;
-  background: #fff;
-  border-radius: 12px;
-  padding: 0 18px;
-  font-size: 14px;
-  box-shadow: 0 2px 4px #00154318;
-}
-.hero button svg {
-  width: 19px;
-  height: 19px;
-}
-.hero button:hover {
-  background: #eff5ff;
-}
+
 .primary,
 .drawerOpen {
   padding: 0 18px;
@@ -447,20 +414,9 @@ nav {
 }
 .dock {
   position: relative;
-  background: #151b25;
-  border-radius: 25px;
-  box-shadow: 0 6px 16px #0c1c371c;
-  border: 1px solid #ffffff18;
 }
 .dock i {
   position: absolute;
-  left: 5px;
-  top: 5px;
-  bottom: 5px;
-  border-radius: 20px;
-  background: var(--brand);
-  width: calc(25% - 10px);
-  transform: translateX(calc(var(--tab) * (100% + 10px)));
   transition: transform 0.38s var(--ease);
 }
 .dock button {
@@ -472,15 +428,11 @@ nav {
   gap: 3px;
   min-height: 54px;
 }
-.dock button[aria-current] {
-  color: white;
-}
+
 .dock button[aria-current] svg {
   animation: pop 0.42s var(--ease);
 }
-.dock button:hover {
-  color: white;
-}
+
 .pager {
   height: 46px;
   font-size: 14px;
@@ -681,27 +633,12 @@ dialog[open].organizer,
   .brand img {
     width: 29px;
   }
-  .hero {
-    padding: 26px 21px;
-    background-size: 52% auto;
-    background-position: 102% center;
-    border-radius: 20px;
-  }
+
   h1 {
     font-size: clamp(23px, 6.6vw, 31px);
     letter-spacing: -1px;
   }
-  .hero p {
-    font-size: 12px;
-    margin: 7px 0 18px;
-    max-width: 56%;
-    line-height: 1.5;
-  }
-  .hero button {
-    font-size: 13px;
-    padding: 0 14px;
-    min-height: 41px;
-  }
+
   .tools {
     gap: 0;
     margin-inline: -7px;
@@ -755,9 +692,7 @@ dialog[open].organizer,
   main {
     padding-inline: 15px;
   }
-  .hero {
-    padding: 21px 16px;
-  }
+
   .tools button {
     font-size: 11px;
   }
@@ -1070,5 +1005,3 @@ ion-content {
   background: var(--bg);
   color: var(--ink);
 }
-
-

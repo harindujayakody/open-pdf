@@ -1,13 +1,21 @@
+import { Preferences, formatSize } from "./Preferences";
+import { Desk } from "./Desk";
+import {
+  Plus,
+  HardDrive,
+  ArrowUpRight,
+  LayoutGrid,
+  List,
+  PanelLeft,
+} from "lucide-react";
+
 import "./theme.css";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Separator } from "./components/ui/separator";
 import {
   Search,
-  FolderOpen,
-  Check,
   FileText,
-  ShieldCheck,
   ChevronDown,
   Layers,
   BookOpen,
@@ -42,7 +50,6 @@ import "@ionic/react/css/core.css";
 import "@ionic/react/css/structure.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import {
-  Menu,
   Settings,
   House,
   Grid2X2,
@@ -56,11 +63,7 @@ import {
   FileX2,
   ChevronRight,
   ChevronLeft,
-  Upload,
   X,
-  Sun,
-  Moon,
-  Monitor,
   MoreHorizontal,
   Download,
   Share2,
@@ -77,6 +80,7 @@ const chromeTheme = registerPlugin<{
   apply(options: { dark: boolean }): Promise<void>;
 }>("FolioChrome");
 import "./style.css";
+import "./library-ui.css";
 setupIonicReact({ mode: "ios" });
 menuController.registerAnimation("overlay", (menu) => {
   const slide = createAnimation()
@@ -129,6 +133,7 @@ const groups = [
   { name: "Convert", icon: ArrowLeftRight, ids: [8, 9, 10] },
 ];
 function App() {
+  const [grid, setGrid] = useState(false);
   const [query, search] = useState("");
   const match = (s: string) =>
     s.toLowerCase().includes(query.trim().toLowerCase());
@@ -137,8 +142,7 @@ function App() {
   const menu = useRef<HTMLIonMenuElement>(null),
     content = useRef<HTMLIonContentElement>(null),
     picker = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState("Home"),
-    [compact, setCompact] = useState(false);
+  const [tab, setTab] = useState("Home");
   const [theme, setTheme] = useState(localStorage.theme || "System");
   const [docs, setDocs] = useState<Doc[]>([]),
     [activity, setActivity] = useState<string[]>(() =>
@@ -182,6 +186,17 @@ function App() {
         .catch(() => fail("Could not save reading position."));
     }
   }, [page, current, view]);
+  useEffect(() => {
+    if (!current || !total) return;
+    void library.remember(current.id, { count: total }).catch(() => {});
+    setDocs((ds) =>
+      ds.map((d) =>
+        d.entry?.id === current.id
+          ? { ...d, entry: { ...d.entry!, count: total } }
+          : d,
+      ),
+    );
+  }, [current, total]);
   const worker = useRef<Worker | null>(null);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -205,6 +220,7 @@ function App() {
   }, []);
   useEffect(() => {
     const back = async () => {
+      if (document.querySelector("dialog.erase[open]")) return;
       if (conversion) {
         convert("");
         return;
@@ -257,7 +273,7 @@ function App() {
     reset();
     search("");
     setTab(t);
-    setCompact(false);
+
     void content.current?.scrollToTop(0);
   }
   async function open(file: File, existing?: library.Entry) {
@@ -396,6 +412,7 @@ function App() {
       el.close();
     };
   }, [overlay]);
+  const savedDocs = docs.flatMap((d) => (d.entry ? [d.entry] : []));
   const visibleDocs = docs.filter((d) => match(d.name));
   const toolButton = (i: number, quick = false) => {
     const Icon = glyphs[i],
@@ -463,10 +480,17 @@ function App() {
               </Button>
               {brand}
             </div>
-            <Button className="drawerOpen" onClick={() => choose("View PDF")}>
-              <FolderOpen />
-              Open PDF
-            </Button>
+            <button className="shelfInfo" onClick={() => navigate("Files")}>
+              <HardDrive />
+              <span>
+                Local library
+                <small>
+                  {savedDocs.length} saved ·{" "}
+                  {formatSize(savedDocs.reduce((n, d) => n + d.size, 0))}
+                </small>
+              </span>
+              <ArrowUpRight />
+            </button>
             <div className="drawerLinks">{links}</div>
             <Separator />
             <div className="drawerCaption">PDF tools</div>
@@ -484,24 +508,25 @@ function App() {
               <Separator />
               <button onClick={() => navigate("Settings")}>
                 <Settings size={21} />
-                Settings
+                Settings<small>{theme}</small>
+                <ChevronRight size={16} />
               </button>
-              <div className="privacy">
-                <ShieldCheck size={19} />
-                Files stay on this device
-              </div>
+              <Button className="drawerOpen" onClick={() => choose("View PDF")}>
+                <Plus />
+                Open a PDF
+              </Button>
             </div>
           </aside>
         </IonContent>
       </IonMenu>
       <IonPage id="main">
-        <IonHeader className={compact ? "compact" : ""}>
+        <IonHeader>
           <header>
             <button
               aria-label={view ? "Back" : "Open menu"}
               onClick={() => (view ? reset() : menu.current?.open())}
             >
-              {view ? <ChevronLeft /> : <Menu />}
+              {view ? <ChevronLeft /> : <PanelLeft />}
             </button>
             {view ? (
               <strong className="viewName">{view.name}</strong>
@@ -544,27 +569,26 @@ function App() {
                 >
                   <Search />
                 </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Settings"
-                  onClick={() => navigate("Settings")}
-                >
-                  <Settings />
-                </Button>
+                {tab !== "Settings" && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Settings"
+                    onClick={() => navigate("Settings")}
+                  >
+                    <Settings />
+                  </Button>
+                )}
               </div>
             )}
           </header>
         </IonHeader>
-        <IonContent
-          ref={content}
-          scrollEvents
-          onIonScroll={(e) => {
-            if (e.detail.scrollTop > 44) setCompact(true);
-            else if (e.detail.scrollTop < 8) setCompact(false);
-          }}
-        >
-          <main key={view ? "viewer" : tab} className={view ? "reading" : ""}>
+        <IonContent ref={content}>
+          <main
+            data-screen={tab}
+            key={view ? "viewer" : tab}
+            className={view ? "reading" : ""}
+          >
             {view ? (
               <Suspense fallback={<p role="status">Opening PDF…</p>}>
                 <Viewer
@@ -579,17 +603,12 @@ function App() {
             ) : (
               <>
                 {home && (
-                  <section className="hero">
-                    <h1>Open a PDF</h1>
-                    <p>Select a local document</p>
-                    <Button
-                      variant="secondary"
-                      onClick={() => choose("View PDF")}
-                    >
-                      <FolderOpen />
-                      Browse files
-                    </Button>
-                  </section>
+                  <Desk
+                    key={savedDocs[0]?.id || "empty"}
+                    entry={savedDocs[0]}
+                    browse={() => choose("View PDF")}
+                    resume={() => reopen(docs[0])}
+                  />
                 )}
                 {["Tools", "Files", "Search"].includes(tab) && (
                   <label className="find">
@@ -637,16 +656,22 @@ function App() {
                   <>
                     <h2>
                       {home ? "Recent files" : "My files"}
-                      <button
-                        onClick={() =>
-                          home ? navigate("Files") : choose("View PDF")
-                        }
-                      >
-                        {home ? "View all" : "Open PDF"}
-                        <ChevronRight />
-                      </button>
+                      <span className="listModes">
+                        <button
+                          aria-label={grid ? "List view" : "Grid view"}
+                          onClick={() => setGrid(!grid)}
+                        >
+                          {grid ? <List /> : <LayoutGrid />}
+                        </button>
+                        {home && (
+                          <button onClick={() => navigate("Files")}>
+                            View all
+                            <ChevronRight />
+                          </button>
+                        )}
+                      </span>
                     </h2>
-                    <section className="list">
+                    <section className={grid ? "list gallery" : "list"}>
                       {(home ? docs.slice(0, 4) : visibleDocs).map((d, i) => (
                         <div className="row" key={i}>
                           <button className="doc" onClick={() => reopen(d)}>
@@ -672,8 +697,14 @@ function App() {
                               {d.name}
                               <small>
                                 {d.entry
-                                  ? Math.ceil(d.entry.size / 1024) +
-                                    " KB · Saved locally"
+                                  ? formatSize(d.entry.size) +
+                                    (d.entry.count
+                                      ? " · " +
+                                        d.entry.count +
+                                        (d.entry.count === 1
+                                          ? " page"
+                                          : " pages")
+                                      : " · Saved locally")
                                   : "Sample · " +
                                     d.count +
                                     (d.count === 1 ? " page" : " pages")}
@@ -720,31 +751,16 @@ function App() {
                   </>
                 )}
                 {tab === "Settings" && (
-                  <>
-                    <h2>Appearance</h2>
-                    <section className="list">
-                      {["System", "Light", "Dark"].map((t, i) => {
-                        const Icon = [Monitor, Sun, Moon][i];
-                        return (
-                          <button
-                            key={t}
-                            className="row"
-                            aria-pressed={theme === t}
-                            onClick={() => setTheme(t)}
-                          >
-                            <Icon />
-                            {t}
-                            {theme === t && <Check />}
-                          </button>
-                        );
-                      })}
-                    </section>
-                    <p>
-                      System follows your device appearance. PDFs and recent
-                      activity are saved locally. Save a copy outside Folio
-                      before clearing app data.
-                    </p>
-                  </>
+                  <Preferences
+                    theme={theme}
+                    change={setTheme}
+                    entries={savedDocs}
+                    events={activity.length}
+                    cleared={async () => {
+                      setActivity([]);
+                      await refresh();
+                    }}
+                  />
                 )}
               </>
             )}
@@ -753,7 +769,11 @@ function App() {
         <IonFooter>
           <nav
             className={view ? "pager" : "dock"}
-            style={{ "--tab": tabs.indexOf(tab) } as React.CSSProperties}
+            style={
+              {
+                "--tab": tabs.indexOf(tab) + (tabs.indexOf(tab) > 1 ? 1 : 0),
+              } as React.CSSProperties
+            }
             aria-label={view ? "PDF pages" : "Main navigation"}
           >
             {view ? (
@@ -776,7 +796,15 @@ function App() {
             ) : (
               <>
                 {tabs.includes(tab) && <i aria-hidden />}
-                {links}
+                {links.slice(0, 2)}
+                <button
+                  className="addPdf"
+                  aria-label="Open PDF"
+                  onClick={() => choose("View PDF")}
+                >
+                  <Plus />
+                </button>
+                {links.slice(2)}
               </>
             )}
           </nav>
