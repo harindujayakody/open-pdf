@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Folio PDF</title>
+    <link rel="icon" href="/mark.svg" />
+    <style>
+      body {
+        margin: 0;
+      }
+      #launch {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        #launch {
+          background: #111318;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="launch"><img src="/mark.svg" width="86" alt="Folio" /></div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,99 @@
+dialog.convert {
+  margin: auto;
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  width: min(460px, 94vw);
+  max-height: 86dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 52px #10182720;
+}
+.convert::backdrop {
+  background: #11192385;
+}
+.convertTitle,
+.photo,
+.report > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.convertTitle h3 {
+  font-size: 21px;
+}
+.convert select,
+.convert input:not([hidden]),
+.browse {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+  margin: 8px 0 14px;
+}
+.convert .browse {
+  display: flex;
+  color: var(--accent);
+  border: 1px dashed var(--accent);
+  font-weight: 700;
+}
+.convert label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.convert p,
+.photo,
+.report {
+  font-size: 14px;
+}
+.convert .primary {
+  width: 100%;
+  margin-top: 14px;
+}
+.photo {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.photo img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-right: 10px;
+}
+.photo strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photo button {
+  min-width: 34px;
+}
+.report,
+.ready {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.report > div {
+  margin: 12px 0;
+}
+.report progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--accent);
+}
+.report small {
+  line-height: 1.5;
+}
+.ready strong {
+  color: var(--accent);
+}

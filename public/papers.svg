@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 228">
+<defs>
+<linearGradient id="v" x2="1" y2="1"><stop stop-color="#b3a0ff"/><stop offset="1" stop-color="#6744ec"/></linearGradient>
+<linearGradient id="w" x2=".5" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#f4f2ff"/></linearGradient>
+<filter id="sh" x="-60%" y="-60%" width="230%" height="250%"><feDropShadow dx="1" dy="9" stdDeviation="8" flood-color="#4932a4" flood-opacity=".23"/></filter>
+<path id="spark" d="M0 -14 Q2 -2 12 0 Q2 2 0 14 Q-2 2 -12 0 Q-2 -2 0 -14"/>
+</defs>
+<ellipse cx="181" cy="121" rx="165" ry="59" fill="none" stroke="white" stroke-opacity=".8" transform="rotate(-18 181 121)"/>
+<g filter="url(#sh)"><rect x="145" y="46" width="122" height="154" rx="13" fill="url(#v)" transform="rotate(20 206 123)"/>
+<rect x="116" y="42" width="128" height="161" rx="12" fill="#d3caff" stroke="white" transform="rotate(5 180 122)"/>
+<g transform="rotate(-12 164 113)" filter="url(#sh)">
+<path fill="url(#w)" d="M99 43Q99 31 111 31H195L231 68V185Q231 197 219 197H111Q99 197 99 185Z"/>
+<path d="M195 31V58Q195 68 206 68H231" fill="#c6baff"/>
+<path d="M121 115H205M121 133H205M121 151H182M121 169H163" stroke="#dcd7fa" stroke-width="7" stroke-linecap="round"/>
+<rect x="81" y="57" width="90" height="40" rx="9" fill="#7050ec"/>
+<text x="126" y="85" text-anchor="middle" font-family="Arial" font-size="23" font-weight="bold" fill="white">PDF</text></g></g>
+<g fill="#8462fa"><use href="#spark" x="51" y="136"/><use href="#spark" x="287" y="40"/><circle cx="71" cy="41" r="4"/><circle cx="310" cy="148" r="4"/></g><use href="#spark" x="285" y="183" fill="white"/></svg>

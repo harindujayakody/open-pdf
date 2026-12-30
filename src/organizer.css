@@ -1,0 +1,195 @@
+.controls .organize {
+  font-size: 13px;
+  gap: 5px;
+  color: var(--accent);
+  padding: 0 6px;
+}
+.controls {
+  gap: clamp(0px, 1vw, 8px);
+}
+@media (max-width: 400px) {
+  .controls button {
+    min-width: 37px;
+  }
+  .controls output {
+    width: 44px;
+  }
+  .controls .organize {
+    padding: 0;
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .controls .organize {
+    font-size: 0;
+    gap: 0;
+  }
+}
+dialog.organizer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.workspace {
+  max-width: 1080px;
+  height: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+}
+.orgTop,
+.orgInfo,
+.orgActions,
+.position {
+  display: flex;
+  align-items: center;
+}
+.orgTop {
+  padding: 12px 14px;
+  gap: 5px;
+}
+.orgTop strong {
+  font-size: clamp(14px, 4vw, 21px);
+  letter-spacing: -0.4px;
+  margin-right: auto;
+}
+.orgTop .primary {
+  padding: 0 14px;
+  font-size: 13px;
+  height: 42px;
+}
+.orgInfo {
+  padding: 0 20px;
+  justify-content: space-between;
+  background: var(--surface);
+  border-radius: 12px;
+  margin: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.orgInfo button {
+  color: var(--accent);
+  font-size: 14px;
+}
+.tiles {
+  display: grid;
+  flex: 1;
+  overflow: auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(145px, 44%), 1fr));
+  align-content: start;
+  gap: 14px;
+  padding: 18px;
+}
+.tile {
+  position: relative;
+  background: var(--card);
+  border: 2px solid var(--surface);
+  transition: border-color 0.2s;
+  border-radius: 16px;
+  min-width: 0;
+}
+.tile.chosen {
+  border-color: var(--accent);
+}
+.pick {
+  width: 100%;
+  height: clamp(148px, 39vw, 216px);
+  padding: 12px;
+  position: relative;
+  border-radius: 14px 14px 0 0;
+  background: var(--surface);
+}
+.pick canvas,
+.cropPreview canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #0b193325);
+}
+.pick span {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 23px;
+  height: 23px;
+  background: var(--card);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.chosen .pick span {
+  background: var(--accent);
+  color: var(--card);
+  border: none;
+}
+.position {
+  padding-left: 12px;
+  font-weight: 800;
+  gap: 6px;
+}
+.position small {
+  margin: 0;
+  font-size: 11px;
+}
+.position button {
+  margin-left: auto;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+}
+.orgNotice {
+  text-align: center;
+  font-size: 13px;
+  padding: 9px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.orgActions {
+  padding: 10px 0;
+  background: #151b25;
+  color: white;
+  border-radius: 20px;
+  margin: 4px 14px 12px;
+}
+.orgActions button {
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  color: white;
+}
+.orgActions button:nth-child(3) {
+  color: #ffa5a5;
+}
+.cropPreview {
+  height: min(22vh, 230px);
+  display: grid;
+  place-items: center;
+  grid-template-rows: 100%;
+  padding-block: 10px;
+}
+.organizer label {
+  display: grid;
+  grid-template-columns: 55px auto 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.organizer label input {
+  accent-color: var(--accent);
+  padding-inline: 0;
+  margin: 0;
+}
+.organizer p {
+  font-size: 14px;
+}
