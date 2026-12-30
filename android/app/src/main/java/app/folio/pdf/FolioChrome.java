@@ -13,7 +13,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class FolioChrome extends Plugin {
     @PluginMethod
     public void apply(PluginCall call) {
-        int color = call.getBoolean("dark", false) ? 0xff111318 : 0xfff6f7fa;
+        int color = call.getBoolean("dark", false) ? 0xff000000 : 0xffffffff;
         getActivity().runOnUiThread(() -> {
             // Paint and reserve the system bars on the same surface even in older WebViews.
             View container = (View) getBridge().getWebView().getParent();

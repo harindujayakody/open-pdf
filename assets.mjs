@@ -30,7 +30,7 @@ await draw(
   1024,
   1024,
   1024,
-  "#2962ff",
+  "#3da639",
 );
 const dir = ios + "Splash.imageset/";
 const json = JSON.parse(fs.readFileSync(dir + "Contents.json"));
@@ -38,7 +38,7 @@ json.images = json.images.filter((i) => !i.appearances);
 for (const item of [...json.images]) {
   const scale = parseInt(item.scale);
   await draw(dir + item.filename, 2732, 2732, 86 * scale, "#ffffff");
-  await draw(dir + "dark-" + item.filename, 2732, 2732, 86 * scale, "#111318");
+  await draw(dir + "dark-" + item.filename, 2732, 2732, 86 * scale, "#000000");
   json.images.push({
     ...item,
     filename: "dark-" + item.filename,
@@ -57,7 +57,7 @@ for (const path of fs
     const night = path.replace(/(drawable(?:-land|-port)?)/, "$1-night");
     fs.mkdirSync(res + night.slice(0, -11), { recursive: true });
     await draw(res + path, w, h, Math.min(w, h) * 0.22, "#ffffff");
-    await draw(res + night, w, h, Math.min(w, h) * 0.22, "#111318");
+    await draw(res + night, w, h, Math.min(w, h) * 0.22, "#000000");
   } else if (path.includes("ic_launcher"))
     await draw(res + path, w, h, path.includes("foreground") ? w * 0.6 : w);
 }

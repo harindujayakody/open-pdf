@@ -1,7 +1,7 @@
 :root {
-  --brand: #2962ff;
-  --accent: #2054db;
-  --soft: #edf3ff;
+  --brand: #3da639;
+  --accent: #20621e;
+  --soft: #edf6ec;
   --bg: #fff;
   --card: #fff;
   --ink: #121821;
@@ -15,14 +15,14 @@
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 :root[data-theme="dark"] {
-  --bg: #111318;
+  --bg: #000000;
   --card: #1c2027;
   --ink: #f4f6fb;
   --muted: #aeb7c6;
   --line: #303641;
   --surface: #1c2027;
-  --soft: #192c50;
-  --accent: #90afff;
+  --soft: #172916;
+  --accent: #8fe68b;
   color-scheme: dark;
 }
 * {
@@ -180,7 +180,7 @@ h1 {
 }
 .primary:hover,
 .drawerOpen:hover {
-  background: #174cd9;
+  background: #55b551;
 }
 h2 {
   font-size: 20px;
@@ -347,7 +347,7 @@ small {
   position: absolute;
   inset: 0 0 auto;
   height: 17px;
-  background: #2962ff;
+  background: #3da639;
 }
 .mini b:before,
 .mini b:after {
@@ -366,7 +366,7 @@ small {
 }
 .mini em {
   flex: 1;
-  background: #6d95ff;
+  background: #87b884;
   height: 10px;
 }
 .mini em:nth-child(3) {
@@ -382,13 +382,13 @@ small {
   height: 16px;
 }
 .mini1 b {
-  background: #202e47;
+  background: #293828;
 }
 .mini1 em {
-  background: #7595c1;
+  background: #8c9f89;
 }
 .mini2 b {
-  background: #607189;
+  background: #586554;
 }
 .mini2 em {
   display: none;
@@ -401,7 +401,7 @@ small {
 }
 .mini svg {
   margin: auto;
-  color: #2962ff;
+  color: #3da639;
 }
 ion-footer {
   padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
@@ -1004,4 +1004,4 @@ body,
 ion-content {
   background: var(--bg);
   color: var(--ink);
-}
+}\n

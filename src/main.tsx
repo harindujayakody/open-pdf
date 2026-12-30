@@ -6,7 +6,7 @@ import {
   ArrowUpRight,
   LayoutGrid,
   List,
-  PanelLeft,
+  Menu,
 } from "lucide-react";
 
 import "./theme.css";
@@ -435,7 +435,7 @@ function App() {
               "Image to PDF",
             ][i]
           : name}
-        {!quick && <ChevronRight />}
+        {quick ? <ArrowUpRight className="toolArrow" /> : <ChevronRight />}
       </Button>
     );
   };
@@ -480,30 +480,13 @@ function App() {
               </Button>
               {brand}
             </div>
-            <button className="shelfInfo" onClick={() => navigate("Files")}>
-              <HardDrive />
-              <span>
-                Local library
-                <small>
-                  {savedDocs.length} saved ·{" "}
-                  {formatSize(savedDocs.reduce((n, d) => n + d.size, 0))}
-                </small>
-              </span>
-              <ArrowUpRight />
-            </button>
+
             <div className="drawerLinks">{links}</div>
             <Separator />
-            <div className="drawerCaption">PDF tools</div>
-            {groups.map((group) => (
-              <details key={group.name}>
-                <summary>
-                  <group.icon size={21} />
-                  {group.name}
-                  <ChevronDown size={17} />
-                </summary>
-                {group.ids.map((i) => toolButton(i))}
-              </details>
-            ))}
+            <div className="drawerCaption">Quick actions</div>
+            <div className="drawerShortcuts">
+              {[0, 6, 8].map((i) => toolButton(i))}
+            </div>
             <div className="drawerBottom">
               <Separator />
               <button onClick={() => navigate("Settings")}>
@@ -526,7 +509,7 @@ function App() {
               aria-label={view ? "Back" : "Open menu"}
               onClick={() => (view ? reset() : menu.current?.open())}
             >
-              {view ? <ChevronLeft /> : <PanelLeft />}
+              {view ? <ChevronLeft /> : <Menu />}
             </button>
             {view ? (
               <strong className="viewName">{view.name}</strong>
@@ -602,6 +585,7 @@ function App() {
               </Suspense>
             ) : (
               <>
+                {home && <h1 className="workspaceHeading">Workspace</h1>}
                 {home && (
                   <Desk
                     key={savedDocs[0]?.id || "empty"}
