@@ -4,6 +4,7 @@ import { renderImages, verify } from "./render";
 import * as library from "./library";
 import "./convert.css";
 import { SheetHandle } from "./SheetHandle";
+import { closeWithMotion } from "./closeMotion";
 export const conversions = [
   "Compress PDF",
   "Size analysis",
@@ -33,12 +34,14 @@ export default function Convert({
   entries,
   close,
   open,
+  returnFocus,
 }: {
   initial: string;
   source?: File;
   entries: library.Entry[];
   close: () => void;
   open: (file: File) => void;
+  returnFocus?: HTMLElement | null;
 }) {
   const [tool, change] = useState(initial),
     [files, set] = useState<File[]>(source ? [source] : []);
@@ -61,12 +64,19 @@ export default function Convert({
     work.current?.terminate();
     controller.current?.abort();
   }
+  function dismiss() {
+    cancel();
+    closeWithMotion(dialog.current, close);
+  }
   useEffect(() => {
     const el = dialog.current!;
+    const previous = returnFocus ?? document.activeElement;
     el.showModal();
     return () => {
       cancel();
       el.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
     };
   }, []);
   function clear() {
@@ -137,11 +147,19 @@ export default function Convert({
     }
   }
   return (
-    <dialog className="convert" aria-label={tool} ref={dialog} onCancel={close}>
-      <SheetHandle disabled={!!progress} close={close} />
+    <dialog
+      className="convert"
+      aria-label={tool}
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+    >
+      <SheetHandle disabled={!!progress} close={dismiss} />
       <div className="convertTitle">
         <h3>{tool}</h3>
-        <button aria-label="Close tool" onClick={close}>
+        <button aria-label="Close tool" onClick={dismiss}>
           <X />
         </button>
       </div>
