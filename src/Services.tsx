@@ -62,6 +62,7 @@ export function Banner() {
               innerHeight - slot.current.getBoundingClientRect().bottom,
             ) + 10,
           ),
+          innerWidth,
         );
     };
     const observer = new ResizeObserver(update);

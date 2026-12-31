@@ -20,12 +20,21 @@ export function createBannerCoordinator(ops: {
       const id = ++owner;
       let active = true,
         revision = 0,
-        lastMargin: number | undefined;
+        lastMargin: number | undefined,
+        lastWidth: number | undefined;
       return {
-        update(margin: number) {
-          if (!active || !Number.isFinite(margin) || lastMargin === margin)
+        // A width change can require native recentering even when the bottom
+        // margin is unchanged.
+        update(margin: number, width?: number) {
+          if (
+            !active ||
+            !Number.isFinite(margin) ||
+            (width !== undefined && !Number.isFinite(width)) ||
+            (lastMargin === margin && lastWidth === width)
+          )
             return;
           lastMargin = margin;
+          lastWidth = width;
           const version = ++revision;
           enqueue(async () => {
             if (!active || id !== owner || version !== revision) return;

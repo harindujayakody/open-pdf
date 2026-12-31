@@ -73,6 +73,56 @@ test("resize uses the newest margin and ignores an older owner", async () => {
   expect(events).toEqual(["show 90", "remove", "show 50", "remove"]);
 });
 
+test("viewport width changes refresh placement when the bottom margin is unchanged", async () => {
+  const shown: number[] = [];
+  const coordinator = createBannerCoordinator({
+    prepare: async () => true,
+    show: async (margin) => {
+      shown.push(margin);
+    },
+    remove: async () => {},
+    onError: () => {
+      throw Error("Unexpected banner error");
+    },
+  });
+  const banner = coordinator.mount();
+  banner.update(84, 412);
+  await coordinator.settled();
+  banner.update(84, 864);
+  await coordinator.settled();
+  banner.update(84, 864);
+  await coordinator.settled();
+  banner.update(84, 412);
+  await coordinator.settled();
+  expect(shown).toEqual([84, 84, 84]);
+  banner.dispose();
+  await coordinator.settled();
+});
+
+test("width changes during consent only show the latest placement", async () => {
+  const consent = deferred<boolean>();
+  const shown: number[] = [];
+  const coordinator = createBannerCoordinator({
+    prepare: () => consent.promise,
+    show: async (margin) => {
+      shown.push(margin);
+    },
+    remove: async () => {},
+    onError: () => {
+      throw Error("Unexpected banner error");
+    },
+  });
+  const banner = coordinator.mount();
+  banner.update(84, 412);
+  await Promise.resolve();
+  banner.update(84, 864);
+  consent.resolve(true);
+  await coordinator.settled();
+  expect(shown).toEqual([84]);
+  banner.dispose();
+  await coordinator.settled();
+});
+
 test("closing while consent is pending never shows an ad", async () => {
   const consent = deferred<boolean>();
   const events: string[] = [];
