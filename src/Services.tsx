@@ -7,6 +7,7 @@ import {
   BannerAdPosition,
 } from "@capacitor-community/admob";
 import { ChevronRight } from "lucide-react";
+import { createBannerCoordinator } from "./bannerCoordinator";
 const native = Capacitor.isNativePlatform();
 const firebase =
   native &&
@@ -24,35 +25,53 @@ async function prepare() {
   await AdMob.initialize();
   return true;
 }
+const banners = createBannerCoordinator({
+  prepare: async () => {
+    const allowed = await (consent ??= prepare());
+    if (!allowed) consent = undefined;
+    return allowed;
+  },
+  show: (margin) =>
+    AdMob.showBanner({
+      adId:
+        Capacitor.getPlatform() === "android"
+          ? "ca-app-pub-3940256099942544/6300978111"
+          : "ca-app-pub-3940256099942544/2934735716",
+      isTesting: true,
+      npa: true,
+      adSize: BannerAdSize.BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      margin,
+    }),
+  remove: () => AdMob.removeBanner(),
+  onError: () => {
+    consent = undefined;
+  },
+});
 export function Banner() {
   const slot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!native || localStorage.ads === "off") return;
-    let gone = false;
-    async function show() {
-      if (!(await (consent ??= prepare())) || gone || !slot.current) return;
-      const margin =
-        Math.ceil(innerHeight - slot.current.getBoundingClientRect().bottom) +
-        10;
-      await AdMob.showBanner({
-        adId:
-          Capacitor.getPlatform() === "android"
-            ? "ca-app-pub-3940256099942544/6300978111"
-            : "ca-app-pub-3940256099942544/2934735716",
-        isTesting: true,
-        npa: true,
-        adSize: BannerAdSize.BANNER,
-        position: BannerAdPosition.BOTTOM_CENTER,
-        margin,
-      });
-      if (gone) await AdMob.removeBanner();
-    }
-    void show().catch(() => {
-      consent = undefined;
-    });
+    const banner = banners.mount();
+    const update = () => {
+      if (slot.current)
+        banner.update(
+          Math.max(
+            0,
+            Math.ceil(
+              innerHeight - slot.current.getBoundingClientRect().bottom,
+            ) + 10,
+          ),
+        );
+    };
+    const observer = new ResizeObserver(update);
+    if (slot.current) observer.observe(slot.current);
+    window.addEventListener("resize", update);
+    update();
     return () => {
-      gone = true;
-      void AdMob.removeBanner().catch(() => {});
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      banner.dispose();
     };
   }, []);
   return native && localStorage.ads !== "off" ? (
