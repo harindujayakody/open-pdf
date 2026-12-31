@@ -20,7 +20,9 @@ final class FolioController: CAPBridgeViewController {
 public class PdfExport: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "PdfExport"
     public let jsName = "PdfExport"
-    public let pluginMethods = [CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
+    ]
     private var pending: CAPPluginCall?
 
     @objc func save(_ call: CAPPluginCall) {
