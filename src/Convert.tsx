@@ -3,6 +3,7 @@ import { X, Upload, ArrowUp, ArrowDown, Download } from "lucide-react";
 import { renderImages, verify } from "./render";
 import * as library from "./library";
 import "./convert.css";
+import { SheetHandle } from "./SheetHandle";
 export const conversions = [
   "Compress PDF",
   "Size analysis",
@@ -137,6 +138,7 @@ export default function Convert({
   }
   return (
     <dialog className="convert" aria-label={tool} ref={dialog} onCancel={close}>
+      <SheetHandle disabled={!!progress} close={close} />
       <div className="convertTitle">
         <h3>{tool}</h3>
         <button aria-label="Close tool" onClick={close}>

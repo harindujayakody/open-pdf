@@ -962,15 +962,42 @@ dialog.shade::backdrop {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
   }
-  .shade section:before,
-  dialog.convert:before {
-    content: "";
-    display: block;
+  .shade section.sheetExpanded,
+  dialog.convert.sheetExpanded {
+    height: 85dvh;
+    max-height: 85dvh;
+  }
+  .shade section,
+  dialog.convert {
+    transition:
+      transform 0.24s var(--ease),
+      height 0.24s var(--ease);
+  }
+}
+.sheetHandle {
+  display: none;
+}
+@media (max-width: 600px) {
+  .sheetHandle {
+    display: flex;
+    width: 100%;
+    height: 28px;
+    min-height: 28px;
+    margin: -12px 0 10px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .sheetHandle span {
     width: 38px;
     height: 4px;
     border-radius: 4px;
     background: var(--line);
-    margin: -9px auto 20px;
+  }
+  .shade section > .sheetHandle:not(.primary, .close) {
+    justify-content: center;
+    background: transparent;
+    margin: -12px 0 10px;
+    padding: 0;
   }
 }
 @media (max-width: 460px) {
