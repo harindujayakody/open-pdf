@@ -25,13 +25,39 @@ async function capture() {
     maxNumDocuments: 24,
   });
   if (!scannedImages?.length) return;
+  return makeScan(scannedImages);
+}
+async function makeScan(images: (string | File)[]) {
   const { PDFDocument } = await import("@cantoo/pdf-lib");
   const pdf = await PDFDocument.create();
-  for (const path of scannedImages) {
-    const url = Capacitor.convertFileSrc(
-      path.startsWith("/") ? "file://" + path : path,
-    );
-    const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  for (const path of images) {
+    let bytes: Uint8Array;
+    if (typeof path === "string") {
+      const url = Capacitor.convertFileSrc(
+        path.startsWith("/") ? "file://" + path : path,
+      );
+      bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    } else {
+      // Decode EXIF orientation and bound the size of full-resolution camera photos.
+      const bitmap = await createImageBitmap(path);
+      const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      try {
+        canvas
+          .getContext("2d")!
+          .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      } finally {
+        bitmap.close();
+      }
+      const photo = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.92),
+      );
+      canvas.width = 0;
+      if (!photo) throw Error("Could not encode photo");
+      bytes = new Uint8Array(await photo.arrayBuffer());
+    }
     const image =
       bytes[0] === 137 ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
     const { width, height } = image.scale(
@@ -47,20 +73,37 @@ async function capture() {
 }
 export default function Studio({
   source,
+  initialPage = 1,
   scan,
   open,
 }: {
   source?: File;
+  initialPage?: number;
   scan: boolean;
   open: (file: File) => void;
 }) {
   const [file, setFile] = useState(source),
-    [page, go] = useState(1),
+    [page, go] = useState(source ? initialPage : 1),
     [count, total] = useState(0);
   const [fields, set] = useState<Field[]>([]),
     [active, pick] = useState<Field>(),
     [busy, status] = useState(""),
     [error, fail] = useState("");
+  const [manual, fallback] = useState(false);
+  const [photos, collect] = useState<File[]>([]);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  async function usePhotos() {
+    status("Preparing pages…");
+    fail("");
+    try {
+      setFile(await makeScan(photos));
+      collect([]);
+    } catch {
+      fail("Could not open the photos. Remove the last page and try again.");
+    } finally {
+      status("");
+    }
+  }
   const canvas = useRef<HTMLCanvasElement>(null),
     upload = useRef<HTMLInputElement>(null),
     started = useRef(false);
@@ -71,7 +114,12 @@ export default function Studio({
     undefined,
   );
   async function camera() {
+    if (manual) {
+      cameraInput.current?.click();
+      return;
+    }
     if (!Capacitor.isNativePlatform()) {
+      fallback(true);
       fail(
         "Automatic camera scanning is available in the Android and iOS apps. You can open a PDF here.",
       );
@@ -83,7 +131,10 @@ export default function Studio({
       const result = await capture();
       if (result) setFile(result);
     } catch {
-      fail("Scan unavailable. Check camera access and try again.");
+      fallback(true);
+      fail(
+        "Automatic scanning is unavailable here. Use the camera and frame each page manually.",
+      );
     } finally {
       status("");
     }
@@ -189,11 +240,32 @@ export default function Studio({
         status("Reading scanned text in English…");
         const { createWorker } = await import("tesseract.js");
         const root = new URL("/pdf-assets/", document.baseURI).href;
-        const worker = await createWorker("eng", 1, {
-          workerPath: root + "worker.min.js",
-          corePath: root + "tesseract-core-lstm.wasm.js",
-          langPath: root,
-          workerBlobURL: false,
+        // A language-load failure can leave createWorker pending. Surface it so
+        // users can still place text manually or save the original scan.
+        const worker = await new Promise<
+          Awaited<ReturnType<typeof createWorker>>
+        >((resolve, reject) => {
+          let timedOut = false;
+          const timer = window.setTimeout(() => {
+            timedOut = true;
+            reject(Error("OCR timed out"));
+          }, 30000);
+          const failed = (reason: unknown) => {
+            clearTimeout(timer);
+            reject(reason);
+          };
+          createWorker("eng", 1, {
+            gzip: false,
+            errorHandler: failed,
+            workerPath: root + "worker.min.js",
+            corePath: root + "tesseract-core-lstm.wasm.js",
+            langPath: root,
+            workerBlobURL: false,
+          }).then((w) => {
+            clearTimeout(timer);
+            if (timedOut) return void w.terminate();
+            resolve(w);
+          }, failed);
         });
         stopOCR = () => {
           void worker.terminate();
@@ -205,6 +277,14 @@ export default function Studio({
             for (const paragraph of block.paragraphs)
               for (const line of paragraph.lines) {
                 const { x0, y0, x1, y1 } = line.bbox;
+                // Reject textures and whole-page shapes mistaken for text.
+                if (
+                  line.confidence < 60 ||
+                  !/[a-z0-9]/i.test(line.text) ||
+                  y1 - y0 > c.height * 0.25 ||
+                  x1 <= x0 ||
+                  y1 <= y0
+                ) continue;
                 found.push(box(x0, y0, x1 - x0, y1 - y0, line.text.trim()));
               }
         } finally {
@@ -312,7 +392,7 @@ export default function Studio({
             />
             <button disabled={!!busy} onClick={camera}>
               <ScanLine />
-              Scan
+              {manual ? (photos.length ? "Add page" : "Take photo") : "Scan"}
             </button>
           </>
         ) : (
@@ -340,6 +420,41 @@ export default function Studio({
           </>
         )}
       </div>
+      {manual && !file && (
+        <>
+          <input
+            hidden
+            type="file"
+            accept="image/*"
+            capture="environment"
+            ref={cameraInput}
+            onChange={(e) => {
+              const photo = e.target.files?.[0];
+              e.target.value = "";
+              if (photo) {
+                fail("");
+                collect((list) => [...list, photo]);
+              }
+            }}
+          />
+          {photos.length > 0 && (
+            <div className="studioBar">
+              <span>
+                {photos.length} {photos.length === 1 ? "page" : "pages"}
+              </span>
+              <button
+                disabled={!!busy}
+                onClick={() => collect(photos.slice(0, -1))}
+              >
+                Undo
+              </button>
+              <button disabled={!!busy} className="primary" onClick={usePhotos}>
+                Edit scan
+              </button>
+            </div>
+          )}
+        </>
+      )}
       {busy && <p role="status">{busy}</p>}
       {error && <p role="alert">{error}</p>}
       {!file ? (

@@ -47,10 +47,12 @@ test("large file reads bounded ranges and keeps thumbnail work bounded", async (
 test("accessibility audit, focus containment and invalid file recovery", async ({
   page,
 }) => {
+  await page.addInitScript(() => (localStorage.theme = "System"));
   await page.goto("/");
   await page.locator(".doc").first().waitFor();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
@@ -81,6 +83,7 @@ test("WebKit mobile viewer, appearance, local storage and worker", async ({
       hasTouch: true,
       colorScheme: "dark",
     });
+    await page.addInitScript(() => (localStorage.theme = "System"));
     await page.goto(baseURL!);
     await page.locator(".doc").first().tap();
     await expect(page.locator("nav")).toContainText("1 / 3", {
