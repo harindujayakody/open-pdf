@@ -10,7 +10,7 @@ self.onmessage = async ({ data: { files, action, name, count, pages } }) => {
           y: 610,
           width: 600,
           height: 190,
-          color: rgb(0.16, 0.385, 1),
+          color: rgb(0.12, 0.33, 0.12),
         });
         p.drawText(name.replace(".pdf", ""), {
           x: 40,
@@ -19,7 +19,7 @@ self.onmessage = async ({ data: { files, action, name, count, pages } }) => {
           color: rgb(1, 1, 1),
         });
         p.drawText(
-          "FOLIO    /    SAMPLE DOCUMENT                                     " +
+          "OPENPDF    /    SAMPLE DOCUMENT                                     " +
             i +
             " of " +
             count,
@@ -36,7 +36,7 @@ self.onmessage = async ({ data: { files, action, name, count, pages } }) => {
             y: 100,
             width: 58,
             height: h * (1 - i * 0.09),
-            color: rgb(0.16 + j * 0.05, 0.385 + j * 0.04, 1),
+            color: rgb(0.24 + j * 0.055, 0.55 + j * 0.045, 0.24 + j * 0.055),
           }),
         );
       }
