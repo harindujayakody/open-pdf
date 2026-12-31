@@ -1,0 +1,356 @@
+:root {
+  --title: Poppins, sans-serif;
+  --ink: #15261f;
+  --muted: #586961;
+  --line: #e2eae5;
+}
+header,
+.drawerTitle {
+  height: 66px;
+}
+.brand,
+header strong,
+h1,
+h2,
+h3,
+.launchpad button,
+.tools button,
+.deskText strong {
+  font-family: var(--title);
+  font-weight: 600;
+}
+.brand {
+  font-weight: 700;
+  font-size: 23px;
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 18px;
+  margin: 15px 0 5px;
+}
+.launchpad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 6px 0 14px;
+}
+.launchpad button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 16px;
+  min-height: 72px;
+  justify-content: flex-start;
+  box-shadow: 0 4px 12px #19362208;
+  font-size: clamp(13px, 3.6vw, 16px);
+  letter-spacing: -0.35px;
+}
+.launchpad button > svg:first-child {
+  color: var(--accent);
+}
+.launchpad button > svg:last-child {
+  width: 15px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.launchpad .scanCard {
+  grid-column: 1/-1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-height: 180px;
+  padding: 22px 41% 22px 6%;
+  background:
+    radial-gradient(ellipse at 95% 120%, #97e5ad, transparent 65%),
+    linear-gradient(115deg, #eaf9ee, #ceefd6);
+  border-color: #bee7c6;
+  color: #103d29;
+  text-align: left;
+}
+.scanCard span {
+  font-size: clamp(18px, 5vw, 30px);
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+}
+.scanCard small {
+  font: 500 13px/1.4 var(--ion-font-family);
+  color: #355e49;
+}
+.scanCard b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #165533;
+  color: white;
+  padding: 11px 17px;
+  border-radius: 14px;
+  margin-top: 13px;
+  font: 650 14px var(--ion-font-family);
+}
+.scanCard img {
+  position: absolute;
+  right: 1%;
+  width: 40%;
+  height: 100%;
+  object-fit: contain;
+}
+.scanCard:after {
+  content: "";
+  position: absolute;
+  right: 5%;
+  width: 32%;
+  height: 2px;
+  background: #2cca54;
+  box-shadow: 0 0 9px #2cca54;
+  top: 50%;
+}
+[data-theme="dark"] .scanCard {
+  background: linear-gradient(120deg, #102218, #19482b);
+  color: white;
+  border-color: #275036;
+}
+[data-theme="dark"] .scanCard small {
+  color: #bedcc9;
+}
+[data-theme="dark"] .scanCard b {
+  background: #9beaac;
+  color: #102218;
+}
+main .tools button:nth-child(n),
+main .tools button:nth-child(n):hover {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  gap: 10px;
+  min-height: 69px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 18px;
+  color: var(--ink);
+  font-size: clamp(12px, 3vw, 14px);
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+main .tools button:after,
+main .tools .toolArrow {
+  display: none;
+}
+main .tools button:nth-child(n) span {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 39px;
+  border-radius: 12px;
+  color: #1e7039;
+  background: #def6e4;
+}
+main .tools button:nth-child(2) span {
+  color: #9b5617;
+  background: #fff0d9;
+}
+main .tools button:nth-child(3) span {
+  color: #5646aa;
+  background: #eeeaff;
+}
+main .tools button:nth-child(4) span {
+  color: #1f6487;
+  background: #e1f3fc;
+}
+.find {
+  background: var(--surface);
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  padding: 0 13px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+}
+.find input {
+  min-width: 0;
+  flex: 1;
+}
+.filters,
+.studioBar,
+.fieldEdit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 0;
+  overflow: auto;
+}
+.filters button,
+.studioBar button,
+.fieldEdit button {
+  background: var(--surface);
+  padding: 8px 13px;
+  border-radius: 14px;
+  white-space: nowrap;
+  font-size: 13px;
+  min-height: 40px;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.services button {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  min-height: 50px;
+  font-size: 14px;
+}
+.services iframe {
+  border: 0;
+  width: 100%;
+  height: 50dvh;
+}
+.studioBar {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.studioBar .primary {
+  background: var(--brand);
+}
+.fieldEdit {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.fieldEdit input {
+  min-width: 0;
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+.pageSheet {
+  position: relative;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  background: white;
+}
+.pageSheet canvas {
+  display: block;
+  width: 100%;
+}
+.pageSheet button {
+  position: absolute;
+  background: #32ae4120;
+  outline: 1px solid #209143aa;
+  min-height: 0;
+  min-width: 0;
+  color: black;
+  overflow: hidden;
+}
+.pageSheet button span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  white-space: pre;
+  background: white;
+  text-align: left;
+  line-height: 1.15;
+  font-family: Helvetica, sans-serif;
+}
+@media (max-width: 370px) {
+  .launchpad button > svg:last-child {
+    display: none;
+  }
+  main .tools button:nth-child(n) {
+    padding: 9px;
+    gap: 6px;
+  }
+  .studioBar button {
+    padding: 8px;
+  }
+}
+@media (min-width: 750px) {
+  .launchpad {
+    grid-template-columns: 2fr 1fr;
+  }
+  .launchpad .scanCard {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .tools {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launchpad button,
+  .toolGroup,
+  .settingsPanel,
+  dialog[open] {
+    animation: card-in 0.32s var(--ease) backwards;
+  }
+  .launchpad button:nth-child(2),
+  .toolGroup:nth-of-type(2) {
+    animation-delay: 55ms;
+  }
+  .launchpad button:nth-child(3),
+  .toolGroup:nth-of-type(3) {
+    animation-delay: 100ms;
+  }
+  .scanCard:after {
+    animation: sweep 3.5s ease-in-out 2;
+  }
+  ::view-transition-old(root) {
+    animation: leave 0.2s ease both;
+  }
+  ::view-transition-new(root) {
+    animation: arrive 0.26s var(--ease) both;
+  }
+  html[data-back="true"] {
+    --slide: -18px;
+  }
+  @media (hover: hover) {
+    .launchpad button:hover,
+    main .tools button:hover,
+    .list .row:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 17px #14362112;
+    }
+  }
+}
+@keyframes sweep {
+  0%,
+  100% {
+    top: 22%;
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  80% {
+    top: 80%;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--slide, 18px)));
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide, 18px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

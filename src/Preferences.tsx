@@ -112,7 +112,7 @@ export function Preferences({
         <span>
           Private by design
           <small>
-            Folio processes PDFs on your device. Save a copy outside the app
+            OpenPDF processes PDFs on your device. Save a copy outside the app
             before clearing data.
           </small>
         </span>
@@ -126,11 +126,11 @@ export function Preferences({
         }}
       >
         <TriangleAlert />
-        <h3 id="clearTitle">Clear Folio data?</h3>
+        <h3 id="clearTitle">Clear OpenPDF data?</h3>
         <p>
           This permanently removes {count} saved {count === 1 ? "PDF" : "PDFs"}{" "}
           ({size}), reading positions, activity and temporary exports. Files
-          saved outside Folio and your theme are kept.
+          saved outside OpenPDF and your theme are kept.
         </p>
         <Button
           variant="outline"

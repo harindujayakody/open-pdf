@@ -115,7 +115,7 @@ test("drawer header aligns and tap on backdrop dismisses in both themes", async 
     await expect(page.locator("aside")).not.toBeInViewport();
   }
 });
-test("clear data can be canceled and only clears Folio documents and history", async ({
+test("clear data can be canceled and only clears OpenPDF documents and history", async ({
   page,
 }) => {
   await page.goto("/");
@@ -133,7 +133,7 @@ test("clear data can be canceled and only clears Folio documents and history", a
   await page.getByText("Delete local data", { exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Local data cleared");
   await page.reload();
-  await expect(page.locator(".desk")).toContainText("Open a PDF");
+  await expect(page.locator(".launchpad")).toContainText("Open PDF");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(
     await page.evaluate(() => [
