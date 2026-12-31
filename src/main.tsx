@@ -10,6 +10,7 @@ function transition(change: () => void, back = false) {
 }
 import { Preferences, formatSize } from "./Preferences";
 import { SheetHandle } from "./SheetHandle";
+import { closeWithMotion } from "./closeMotion";
 import { Desk } from "./Desk";
 import {
   Plus,
@@ -183,6 +184,7 @@ function App() {
     s.toLowerCase().includes(query.trim().toLowerCase());
 
   const [conversion, convert] = useState("");
+  const dialogOpener = useRef<HTMLElement | null>(null);
   const [drawerVisible, setDrawerVisible] = useState(false);
   const menu = useRef<HTMLIonMenuElement>(null),
     content = useRef<HTMLIonContentElement>(null),
@@ -271,7 +273,9 @@ function App() {
         return;
       }
       if (conversion) {
-        convert("");
+        document
+          .querySelector<HTMLDialogElement>("dialog.convert")
+          ?.dispatchEvent(new Event("cancel", { cancelable: true }));
         return;
       }
       const organizer =
@@ -281,9 +285,8 @@ function App() {
         return;
       }
       if (await menu.current?.isOpen()) await menu.current?.close();
-      else if (view && error) fail("");
-      else if (action || selected || view || busy || error)
-        transition(reset, true);
+      else if (action || selected || busy || error) dismissOverlay();
+      else if (view) transition(reset, true);
       else navigate("Home");
     };
     document.addEventListener("ionBackButton", onBack);
@@ -429,6 +432,10 @@ function App() {
     });
   }
   function choose(t: string) {
+    dialogOpener.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     void menu.current?.close();
     reset();
     if (tools.slice(11).includes(t)) transition(() => edit(t));
@@ -449,9 +456,17 @@ function App() {
   const home = tab === "Home",
     overlay = !!(action || selected || busy || error);
   const modal = useRef<HTMLDialogElement>(null);
+  function dismissOverlay() {
+    importing.current?.abort();
+    worker.current?.terminate();
+    closeWithMotion(modal.current?.querySelector("section") ?? null, () =>
+      view ? fail("") : reset(),
+    );
+  }
   useEffect(() => {
     const el = modal.current;
     if (!overlay || !el) return;
+    const previous = dialogOpener.current ?? document.activeElement;
     el.showModal();
     function trap(event: KeyboardEvent) {
       if (event.key !== "Tab") return;
@@ -469,6 +484,9 @@ function App() {
     return () => {
       el.removeEventListener("keydown", trap);
       el.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
+      dialogOpener.current = null;
     };
   }, [overlay]);
   const savedDocs = docs.flatMap((d) => (d.entry ? [d.entry] : []));
@@ -597,7 +615,10 @@ function App() {
                 </button>
                 <button
                   aria-label="PDF tools"
-                  onClick={() => convert("Compress PDF")}
+                  onClick={(e) => {
+                    dialogOpener.current = e.currentTarget;
+                    convert("Compress PDF");
+                  }}
                 >
                   <EllipsisVertical size={21} />
                 </button>
@@ -829,7 +850,8 @@ function App() {
                           </button>
                           <button
                             aria-label={"Options for " + d.name}
-                            onClick={() => {
+                            onClick={(e) => {
+                              dialogOpener.current = e.currentTarget;
                               select(d);
                               setRename(d.name);
                             }}
@@ -951,10 +973,14 @@ function App() {
         />
         {conversion && (
           <Convert
+            returnFocus={dialogOpener.current}
             source={view}
             initial={conversion}
             entries={docs.flatMap((d) => (d.entry ? [d.entry] : []))}
-            close={() => convert("")}
+            close={() => {
+              convert("");
+              dialogOpener.current = null;
+            }}
             open={open}
           />
         )}
@@ -963,14 +989,18 @@ function App() {
             ref={modal}
             aria-labelledby="action-title"
             className="shade"
-            onClick={() => (view ? fail("") : reset())}
+            onCancel={(e) => {
+              e.preventDefault();
+              dismissOverlay();
+            }}
+            onClick={dismissOverlay}
           >
             <section onClick={(e) => e.stopPropagation()}>
-              <SheetHandle disabled={busy} close={() => (view ? fail("") : reset())} />
+              <SheetHandle disabled={busy} close={dismissOverlay} />
               <button
                 className="close"
                 aria-label="Close"
-                onClick={() => (view ? fail("") : reset())}
+                onClick={dismissOverlay}
               >
                 <X />
               </button>

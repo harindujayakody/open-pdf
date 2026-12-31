@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { clearData, type Entry } from "./library";
+import { closeWithMotion } from "./closeMotion";
 
 export function formatSize(bytes: number) {
   return bytes === 0
@@ -36,11 +37,15 @@ export function Preferences({
     [notice, setNotice] = useState("");
   const count = entries.length;
   const size = formatSize(entries.reduce((sum, e) => sum + e.size, 0));
+  function dismiss() {
+    const el = modal.current;
+    closeWithMotion(el, () => el?.close());
+  }
   useEffect(() => {
     const back = (e: Event) => {
       if (modal.current?.open)
         (e as CustomEvent).detail.register(200, () => {
-          if (!pending) modal.current?.close();
+          if (!pending) dismiss();
         });
     };
     document.addEventListener("ionBackButton", back);
@@ -56,7 +61,7 @@ export function Preferences({
       setNotice("Some local data could not be removed. Please try again.");
     } finally {
       setPending(false);
-      modal.current?.close();
+      dismiss();
     }
   }
   return (
@@ -122,7 +127,8 @@ export function Preferences({
         aria-labelledby="clearTitle"
         ref={modal}
         onCancel={(e) => {
-          if (pending) e.preventDefault();
+          e.preventDefault();
+          if (!pending) dismiss();
         }}
       >
         <TriangleAlert />
@@ -132,11 +138,7 @@ export function Preferences({
           ({size}), reading positions, activity and temporary exports. Files
           saved outside OpenPDF and your theme are kept.
         </p>
-        <Button
-          variant="outline"
-          disabled={pending}
-          onClick={() => modal.current?.close()}
-        >
+        <Button variant="outline" disabled={pending} onClick={dismiss}>
           Cancel
         </Button>
         <Button variant="destructive" disabled={pending} onClick={erase}>

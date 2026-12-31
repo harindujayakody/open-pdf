@@ -32,6 +32,7 @@ import { rotate, zero, type Edit, type Margins } from "./pages";
 import * as library from "./library";
 import "./organizer.css";
 import { SheetHandle } from "./SheetHandle";
+import { closeWithMotion } from "./closeMotion";
 
 function Tile({
   doc,
@@ -123,6 +124,14 @@ export default function Organizer({
     [crop, setCrop] = useState<Margins>(zero);
   const [busy, setBusy] = useState(false),
     [baseline, setBaseline] = useState(pages);
+  useEffect(() => {
+    if (!panel) return;
+    const previous = document.activeElement;
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
+    };
+  }, [panel]);
   const dirty = pages !== baseline;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -132,8 +141,13 @@ export default function Organizer({
   );
   useEffect(() => {
     const el = dialog.current!;
+    const previous = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
+    };
   }, []);
   const selected = new Set(selection);
   const picked = pages.filter((p) => selected.has(p.n));
@@ -141,15 +155,29 @@ export default function Organizer({
   const cuts = pages.slice(0, -1).filter((p) => selected.has(p.n)).length;
   function exit() {
     if (busy) return;
-    if (panel) setPanel("");
+    if (panel) dismissPanel();
     else if (dirty) setPanel("Discard edits?");
-    else close();
+    else closeWithMotion(dialog.current, close);
+  }
+  function dismissPanel() {
+    closeWithMotion(
+      dialog.current?.querySelector(".shade section") ?? null,
+      () => setPanel(""),
+    );
   }
   function commit(next: Edit[], keep = selection) {
-    setHistory((h) => [...h.slice(-49), { pages, selection }]);
-    update({ pages: next, selection: keep });
-    notify("");
-    setPanel("");
+    const apply = () => {
+      setHistory((h) => [...h.slice(-49), { pages, selection }]);
+      update({ pages: next, selection: keep });
+      notify("");
+      setPanel("");
+    };
+    if (panel)
+      closeWithMotion(
+        dialog.current?.querySelector(".shade section") ?? null,
+        apply,
+      );
+    else apply();
   }
   function undo() {
     const prev = history.at(-1);
@@ -166,6 +194,12 @@ export default function Organizer({
     notify("");
   }
   function exportPages(mode: string) {
+    closeWithMotion(
+      dialog.current?.querySelector(".shade section") ?? null,
+      () => startExportPages(mode),
+    );
+  }
+  function startExportPages(mode: string) {
     const groups: Edit[][] = [[]];
     for (const p of pages) {
       if (mode === "Extract" && !selected.has(p.n)) continue;
@@ -344,7 +378,7 @@ export default function Organizer({
       {(panel || busy) && (
         <div className="shade">
           <section>
-            <SheetHandle disabled={busy} close={() => setPanel("")} />
+            <SheetHandle disabled={busy} close={dismissPanel} />
             <h3>{busy ? "Saving…" : panel}</h3>
             {!busy && (
               <>
@@ -388,7 +422,10 @@ export default function Organizer({
                     </button>
                   </>
                 ) : panel === "Discard edits?" ? (
-                  <button className="primary" onClick={close}>
+                  <button
+                    className="primary"
+                    onClick={() => closeWithMotion(dialog.current, close)}
+                  >
                     Discard changes
                   </button>
                 ) : (
@@ -426,7 +463,7 @@ export default function Organizer({
                     </button>
                   </>
                 )}
-                <button onClick={() => setPanel("")}>Cancel</button>
+                <button onClick={dismissPanel}>Cancel</button>
               </>
             )}
           </section>
