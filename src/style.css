@@ -8,7 +8,7 @@
   --muted: #606b7b;
   --line: #e5e9ef;
   --surface: #f4f6f9;
-  --ion-font-family: "Plus Jakarta Sans Variable", sans-serif;
+  --ion-font-family: "Inter Variable", sans-serif;
   --ion-background-color: var(--bg);
   --ion-text-color: var(--ink);
   color-scheme: light;
@@ -1004,4 +1004,4 @@ body,
 ion-content {
   background: var(--bg);
   color: var(--ink);
-}\n
+}

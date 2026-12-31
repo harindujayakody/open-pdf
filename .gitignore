@@ -4,3 +4,7 @@ test-results
 *.log
 .env*
 public/pdf-assets/
+
+google-services.json
+GoogleService-Info.plist
+public/info.html

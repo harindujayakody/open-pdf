@@ -1,8 +1,19 @@
+import { flushSync } from "react-dom";
+function transition(change: () => void, back = false) {
+  if (
+    !document.startViewTransition ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return change();
+  document.documentElement.dataset.back = String(back);
+  document.startViewTransition(() => flushSync(change));
+}
 import { Preferences, formatSize } from "./Preferences";
 import { Desk } from "./Desk";
 import {
   Plus,
-  HardDrive,
+  ScanLine,
+  FilePenLine,
   ArrowUpRight,
   LayoutGrid,
   List,
@@ -16,7 +27,6 @@ import { Separator } from "./components/ui/separator";
 import {
   Search,
   FileText,
-  ChevronDown,
   Layers,
   BookOpen,
   ArrowLeftRight,
@@ -48,7 +58,11 @@ import {
 } from "@ionic/react";
 import "@ionic/react/css/core.css";
 import "@ionic/react/css/structure.css";
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-700.css";
+import "@fontsource-variable/inter";
+import { Services, Banner } from "./Services";
+const Studio = lazy(() => import("./Studio"));
 import {
   Settings,
   House,
@@ -81,6 +95,7 @@ const chromeTheme = registerPlugin<{
 }>("FolioChrome");
 import "./style.css";
 import "./library-ui.css";
+import "./open.css";
 setupIonicReact({ mode: "ios" });
 menuController.registerAnimation("overlay", (menu) => {
   const slide = createAnimation()
@@ -107,6 +122,8 @@ const tools = [
   "Reverse PDF",
   "View PDF",
   ...conversions,
+  "Edit PDF",
+  "Scan document",
 ];
 const glyphs = [
   Files,
@@ -120,6 +137,8 @@ const glyphs = [
   Images,
   FileImage,
   Picture,
+  FilePenLine,
+  ScanLine,
 ];
 type Doc = { name: string; count?: number; entry?: library.Entry };
 const samples: Doc[] = [
@@ -128,11 +147,35 @@ const samples: Doc[] = [
   { name: "Meeting Notes.pdf", count: 1 },
 ];
 const groups = [
+  { name: "Create & edit", icon: FilePenLine, ids: [11, 12] },
   { name: "Organize", icon: Layers, ids: [0, 1, 2, 3, 4] },
   { name: "Read & optimize", icon: BookOpen, ids: [5, 6, 7] },
   { name: "Convert", icon: ArrowLeftRight, ids: [8, 9, 10] },
 ];
 function App() {
+  const [studio, edit] = useState("");
+  const [category, filter] = useState("All");
+  const aliases = [
+    "join combine",
+    "split separate",
+    "turn",
+    "remove",
+    "flip",
+    "read open",
+    "reduce shrink",
+    "size breakdown",
+    "jpg png photo",
+    "jpeg",
+    "image",
+    "fill form fields type ocr",
+    "camera capture paper",
+  ];
+  const matches = (i: number) => match(tools[i] + " " + aliases[i]);
+  const getShown = () =>
+    groups
+      .filter((g) => category === "All" || category === g.name)
+      .map((g) => ({ ...g, ids: g.ids.filter(matches) }))
+      .filter((g) => g.ids.length);
   const [grid, setGrid] = useState(false);
   const [query, search] = useState("");
   const match = (s: string) =>
@@ -143,7 +186,7 @@ function App() {
     content = useRef<HTMLIonContentElement>(null),
     picker = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("Home");
-  const [theme, setTheme] = useState(localStorage.theme || "System");
+  const [theme, setTheme] = useState(localStorage.theme || "Light");
   const [docs, setDocs] = useState<Doc[]>([]),
     [activity, setActivity] = useState<string[]>(() =>
       JSON.parse(localStorage.activity || "[]"),
@@ -221,6 +264,10 @@ function App() {
   useEffect(() => {
     const back = async () => {
       if (document.querySelector("dialog.erase[open]")) return;
+      if (studio) {
+        transition(() => edit(""), true);
+        return;
+      }
       if (conversion) {
         convert("");
         return;
@@ -233,7 +280,8 @@ function App() {
       }
       if (await menu.current?.isOpen()) await menu.current?.close();
       else if (view && error) fail("");
-      else if (action || selected || view || busy || error) reset();
+      else if (action || selected || view || busy || error)
+        transition(reset, true);
       else navigate("Home");
     };
     document.addEventListener("ionBackButton", onBack);
@@ -252,6 +300,7 @@ function App() {
   });
   const importing = useRef<AbortController | null>(null);
   function reset() {
+    edit("");
     convert("");
     importing.current?.abort();
     worker.current?.terminate();
@@ -270,9 +319,15 @@ function App() {
   }
   function navigate(t: string) {
     void menu.current?.close();
-    reset();
-    search("");
-    setTab(t);
+    transition(
+      () => {
+        reset();
+        search("");
+        filter("All");
+        setTab(t);
+      },
+      t === "Home" || tabs.indexOf(t) < tabs.indexOf(tab),
+    );
 
     void content.current?.scrollToTop(0);
   }
@@ -299,7 +354,7 @@ function App() {
         Number(localStorage.getItem("reading:" + entry.id)) || entry.page,
       );
       setCurrent(entry);
-      setView(file);
+      transition(() => setView(file));
       setActivity((a) => ["Opened " + file.name, ...a].slice(0, 100));
       void content.current?.scrollToTop(0);
     } catch {
@@ -374,7 +429,8 @@ function App() {
   function choose(t: string) {
     void menu.current?.close();
     reset();
-    if (conversions.includes(t)) convert(t);
+    if (tools.slice(11).includes(t)) transition(() => edit(t));
+    else if (conversions.includes(t)) convert(t);
     else if (t === "View PDF") picker.current?.click();
     else setAction(t);
   }
@@ -387,6 +443,7 @@ function App() {
         fail("Export failed. Check the destination and available space.");
     }
   }
+  const shown = getShown();
   const home = tab === "Home",
     overlay = !!(action || selected || busy || error);
   const modal = useRef<HTMLDialogElement>(null);
@@ -442,7 +499,7 @@ function App() {
   const brand = (
     <span className="brand">
       <img src="/mark.svg" width="34" alt="" />
-      Folio
+      OpenPDF
     </span>
   );
   const links = tabs.map((t, i) => {
@@ -465,7 +522,7 @@ function App() {
         contentId="main"
         type="overlay"
         maxEdgeStart={28}
-        swipeGesture={!view && !overlay && !conversion}
+        swipeGesture={!view && !overlay && !conversion && !studio}
       >
         <IonContent>
           <aside>
@@ -485,7 +542,7 @@ function App() {
             <Separator />
             <div className="drawerCaption">Quick actions</div>
             <div className="drawerShortcuts">
-              {[0, 6, 8].map((i) => toolButton(i))}
+              {[12, 11, 0, 6, 8].map((i) => toolButton(i))}
             </div>
             <div className="drawerBottom">
               <Separator />
@@ -506,20 +563,34 @@ function App() {
         <IonHeader>
           <header>
             <button
-              aria-label={view ? "Back" : "Open menu"}
-              onClick={() => (view ? reset() : menu.current?.open())}
+              aria-label={studio || view ? "Back" : "Open menu"}
+              onClick={() =>
+                studio
+                  ? transition(() => edit(""), true)
+                  : view
+                    ? transition(reset, true)
+                    : menu.current?.open()
+              }
             >
-              {view ? <ChevronLeft /> : <Menu />}
+              {studio || view ? <ChevronLeft /> : <Menu />}
             </button>
-            {view ? (
+            {studio ? (
+              <strong>{studio}</strong>
+            ) : view ? (
               <strong className="viewName">{view.name}</strong>
             ) : home ? (
               brand
             ) : (
               <strong key={tab}>{tab}</strong>
             )}
-            {view ? (
+            {studio ? null : view ? (
               <div className="exports">
+                <button
+                  aria-label="Edit PDF"
+                  onClick={() => transition(() => edit("Edit PDF"))}
+                >
+                  <FilePenLine size={20} />
+                </button>
                 <button
                   aria-label="PDF tools"
                   onClick={() => convert("Compress PDF")}
@@ -569,10 +640,18 @@ function App() {
         <IonContent ref={content}>
           <main
             data-screen={tab}
-            key={view ? "viewer" : tab}
-            className={view ? "reading" : ""}
+            key={studio || (view ? "viewer" : tab)}
+            className={studio ? "studio" : view ? "reading" : ""}
           >
-            {view ? (
+            {studio ? (
+              <Suspense fallback={<p>Opening editor…</p>}>
+                <Studio
+                  source={view}
+                  scan={studio === "Scan document"}
+                  open={open}
+                />
+              </Suspense>
+            ) : view ? (
               <Suspense fallback={<p role="status">Opening PDF…</p>}>
                 <Viewer
                   file={view}
@@ -585,8 +664,32 @@ function App() {
               </Suspense>
             ) : (
               <>
-                {home && <h1 className="workspaceHeading">Workspace</h1>}
                 {home && (
+                  <section className="launchpad">
+                    <button
+                      className="scanCard"
+                      onClick={() => choose(tools[12])}
+                    >
+                      <span>Scan document</span>
+                      <small>Capture pages with your camera</small>
+                      <b>
+                        <ScanLine size={19} /> Scan now
+                      </b>
+                      <img src="/scan.svg" alt="" />
+                    </button>
+                    <button onClick={() => choose(tools[11])}>
+                      <FilePenLine />
+                      Edit PDF
+                      <ArrowUpRight />
+                    </button>
+                    <button onClick={() => choose("View PDF")}>
+                      <Folder />
+                      Open PDF
+                      <ArrowUpRight />
+                    </button>
+                  </section>
+                )}
+                {home && savedDocs.length > 0 && (
                   <Desk
                     key={savedDocs[0]?.id || "empty"}
                     entry={savedDocs[0]}
@@ -595,7 +698,7 @@ function App() {
                   />
                 )}
                 {["Tools", "Files", "Search"].includes(tab) && (
-                  <label className="find">
+                  <div className="find">
                     <Search size={19} />
                     <Input
                       type="search"
@@ -609,7 +712,28 @@ function App() {
                       value={query}
                       onChange={(e) => search(e.target.value)}
                     />
-                  </label>
+                    {query && (
+                      <button
+                        aria-label="Clear search"
+                        onClick={() => search("")}
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                {["Search", "Tools"].includes(tab) && (
+                  <div className="filters">
+                    {["All", ...groups.map((g) => g.name)].map((c) => (
+                      <button
+                        key={c}
+                        aria-pressed={category === c}
+                        onClick={() => filter(c)}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
                 )}
                 {home && (
                   <>
@@ -625,8 +749,8 @@ function App() {
                   </>
                 )}
                 {(tab === "Tools" || tab === "Search") &&
-                  groups.map((g) => {
-                    const ids = g.ids.filter((i) => match(tools[i]));
+                  shown.map((g) => {
+                    const ids = g.ids;
                     return ids.length ? (
                       <section key={g.name} className="toolGroup">
                         <h2>{g.name}</h2>
@@ -634,8 +758,11 @@ function App() {
                       </section>
                     ) : null;
                   })}
-                {(tab === "Tools" || tab === "Search") &&
-                  !tools.some(match) && <p>No matching tools.</p>}
+                {(tab === "Tools" || tab === "Search") && !shown.length && (
+                  <p role="status">
+                    No matching tools. Try �scan�, �split� or �fill�.
+                  </p>
+                )}
                 {(home || tab === "Files" || tab === "Search") && (
                   <>
                     <h2>
@@ -734,6 +861,7 @@ function App() {
                     )}
                   </>
                 )}
+                {tab === "Settings" && <Services />}
                 {tab === "Settings" && (
                   <Preferences
                     theme={theme}
@@ -750,49 +878,57 @@ function App() {
             )}
           </main>
         </IonContent>
-        <IonFooter>
-          <nav
-            className={view ? "pager" : "dock"}
-            style={
-              {
-                "--tab": tabs.indexOf(tab) + (tabs.indexOf(tab) > 1 ? 1 : 0),
-              } as React.CSSProperties
-            }
-            aria-label={view ? "PDF pages" : "Main navigation"}
-          >
-            {view ? (
-              <>
-                <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  <ChevronLeft size={18} />
-                  Previous
-                </button>
-                <span aria-live="polite" aria-atomic="true">
-                  {page} / {total || "…"}
-                </span>
-                <button
-                  disabled={page >= total}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next
-                  <ChevronRight size={18} />
-                </button>
-              </>
-            ) : (
-              <>
-                {tabs.includes(tab) && <i aria-hidden />}
-                {links.slice(0, 2)}
-                <button
-                  className="addPdf"
-                  aria-label="Open PDF"
-                  onClick={() => choose("View PDF")}
-                >
-                  <Plus />
-                </button>
-                {links.slice(2)}
-              </>
+        {!studio && (
+          <IonFooter>
+            {tab === "Activity" && !view && !overlay && !conversion && (
+              <Banner />
             )}
-          </nav>
-        </IonFooter>
+            <nav
+              className={view ? "pager" : "dock"}
+              style={
+                {
+                  "--tab": tabs.indexOf(tab) + (tabs.indexOf(tab) > 1 ? 1 : 0),
+                } as React.CSSProperties
+              }
+              aria-label={view ? "PDF pages" : "Main navigation"}
+            >
+              {view ? (
+                <>
+                  <button
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    <ChevronLeft size={18} />
+                    Previous
+                  </button>
+                  <span aria-live="polite" aria-atomic="true">
+                    {page} / {total || "…"}
+                  </span>
+                  <button
+                    disabled={page >= total}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Next
+                    <ChevronRight size={18} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  {tabs.includes(tab) && <i aria-hidden />}
+                  {links.slice(0, 2)}
+                  <button
+                    className="addPdf"
+                    aria-label="Open PDF"
+                    onClick={() => choose("View PDF")}
+                  >
+                    <Plus />
+                  </button>
+                  {links.slice(2)}
+                </>
+              )}
+            </nav>
+          </IonFooter>
+        )}
         <input
           hidden
           type="file"
@@ -846,7 +982,7 @@ function App() {
                   {confirming ? (
                     <>
                       <p>
-                        Remove this copy from Folio? Your original file will
+                        Remove this copy from OpenPDF? Your original file will
                         stay untouched.
                       </p>
                       <button onClick={() => manage(selected, true)}>
