@@ -64,9 +64,9 @@ export default function Convert({
     work.current?.terminate();
     controller.current?.abort();
   }
-  function dismiss() {
+  function dismiss(startTransform?: string) {
     cancel();
-    closeWithMotion(dialog.current, close);
+    closeWithMotion(dialog.current, close, startTransform);
   }
   useEffect(() => {
     const el = dialog.current!;
@@ -151,6 +151,17 @@ export default function Convert({
       className="convert"
       aria-label={tool}
       ref={dialog}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        )
+          dismiss();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         dismiss();
@@ -159,7 +170,7 @@ export default function Convert({
       <SheetHandle disabled={!!progress} close={dismiss} />
       <div className="convertTitle">
         <h3>{tool}</h3>
-        <button aria-label="Close tool" onClick={dismiss}>
+        <button aria-label="Close tool" onClick={() => dismiss()}>
           <X />
         </button>
       </div>

@@ -4,6 +4,7 @@ const closing = new WeakSet<HTMLElement>();
 export function closeWithMotion(
   element: HTMLElement | null,
   finish: () => void,
+  startTransform?: string,
 ) {
   if (!element || !element.isConnected) {
     finish();
@@ -18,10 +19,16 @@ export function closeWithMotion(
     return;
   }
   closing.add(element);
+  // A sheet may already be translated by a drag. Start from its rendered
+  // position so releasing it does not make it jump back before closing.
+  const currentTransform =
+    startTransform ?? getComputedStyle(element).transform;
+  const from =
+    currentTransform === "none" ? "translateY(0px)" : currentTransform;
   const animation = element.animate(
     [
-      { opacity: 1, transform: "translateY(0)" },
-      { opacity: 0, transform: "translateY(18px)" },
+      { opacity: 1, transform: from },
+      { opacity: 0, transform: from + " translateY(18px)" },
     ],
     { duration: 180, easing: "ease-in", fill: "forwards" },
   );

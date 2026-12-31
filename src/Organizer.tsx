@@ -159,10 +159,11 @@ export default function Organizer({
     else if (dirty) setPanel("Discard edits?");
     else closeWithMotion(dialog.current, close);
   }
-  function dismissPanel() {
+  function dismissPanel(startTransform?: string) {
     closeWithMotion(
       dialog.current?.querySelector(".shade section") ?? null,
       () => setPanel(""),
+      startTransform,
     );
   }
   function commit(next: Edit[], keep = selection) {
@@ -463,7 +464,7 @@ export default function Organizer({
                     </button>
                   </>
                 )}
-                <button onClick={dismissPanel}>Cancel</button>
+                <button onClick={() => dismissPanel()}>Cancel</button>
               </>
             )}
           </section>

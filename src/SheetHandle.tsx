@@ -5,7 +5,7 @@ export function SheetHandle({
   close,
   disabled = false,
 }: {
-  close: () => void;
+  close: (startTransform?: string) => void;
   disabled?: boolean;
 }) {
   const drag = useRef<{
@@ -49,7 +49,7 @@ export function SheetHandle({
         if (delta < -45) state.sheet.classList.add("sheetExpanded");
         else if (delta > 65 && state.expanded)
           state.sheet.classList.remove("sheetExpanded");
-        else if (delta > 65) close();
+        else if (delta > 65) close(`translateY(${delta}px)`);
       }}
       onPointerCancel={() => {
         if (drag.current) {
