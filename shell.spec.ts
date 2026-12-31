@@ -5,8 +5,14 @@ test("navigation and device appearance", async ({ page }) => {
   await page.locator("nav").getByText("Files").click();
   await expect(page.getByText("My files")).toBeVisible();
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByLabel("Settings").click();
+  await page.getByText("System", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByText("Light", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   for (const width of [320, 768, 1300]) {
@@ -100,9 +106,14 @@ test("saved copies, thumbnails, zoom, share, export and removal", async ({
 test("drawer header aligns and tap on backdrop dismisses in both themes", async ({
   page,
 }) => {
+  await page.addInitScript(() => (localStorage.theme = "System"));
   await page.goto("/");
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      colorScheme,
+    );
     const header = await page.locator("header .brand").boundingBox();
     await page.getByLabel("Open menu").click();
     const backdrop = page.locator("ion-menu ion-backdrop");

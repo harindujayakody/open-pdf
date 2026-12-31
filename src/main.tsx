@@ -182,6 +182,7 @@ function App() {
     s.toLowerCase().includes(query.trim().toLowerCase());
 
   const [conversion, convert] = useState("");
+  const [drawerVisible, setDrawerVisible] = useState(false);
   const menu = useRef<HTMLIonMenuElement>(null),
     content = useRef<HTMLIonContentElement>(null),
     picker = useRef<HTMLInputElement>(null);
@@ -518,6 +519,8 @@ function App() {
   return (
     <IonApp>
       <IonMenu
+        onIonWillOpen={() => setDrawerVisible(true)}
+        onIonDidClose={() => setDrawerVisible(false)}
         ref={menu}
         contentId="main"
         type="overlay"
@@ -647,6 +650,7 @@ function App() {
               <Suspense fallback={<p>Opening editor…</p>}>
                 <Studio
                   source={view}
+                  initialPage={page}
                   scan={studio === "Scan document"}
                   open={open}
                 />
@@ -880,9 +884,11 @@ function App() {
         </IonContent>
         {!studio && (
           <IonFooter>
-            {tab === "Activity" && !view && !overlay && !conversion && (
-              <Banner />
-            )}
+            {tab === "Activity" &&
+              !drawerVisible &&
+              !view &&
+              !overlay &&
+              !conversion && <Banner />}
             <nav
               className={view ? "pager" : "dock"}
               style={
