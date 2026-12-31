@@ -456,11 +456,13 @@ function App() {
   const home = tab === "Home",
     overlay = !!(action || selected || busy || error);
   const modal = useRef<HTMLDialogElement>(null);
-  function dismissOverlay() {
+  function dismissOverlay(startTransform?: string) {
     importing.current?.abort();
     worker.current?.terminate();
-    closeWithMotion(modal.current?.querySelector("section") ?? null, () =>
-      view ? fail("") : reset(),
+    closeWithMotion(
+      modal.current?.querySelector("section") ?? null,
+      () => (view ? fail("") : reset()),
+      startTransform,
     );
   }
   useEffect(() => {
@@ -993,14 +995,14 @@ function App() {
               e.preventDefault();
               dismissOverlay();
             }}
-            onClick={dismissOverlay}
+            onClick={() => dismissOverlay()}
           >
             <section onClick={(e) => e.stopPropagation()}>
               <SheetHandle disabled={busy} close={dismissOverlay} />
               <button
                 className="close"
                 aria-label="Close"
-                onClick={dismissOverlay}
+                onClick={() => dismissOverlay()}
               >
                 <X />
               </button>
