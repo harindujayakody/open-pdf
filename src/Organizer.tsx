@@ -31,6 +31,7 @@ import { Sheet } from "./Viewer";
 import { rotate, zero, type Edit, type Margins } from "./pages";
 import * as library from "./library";
 import "./organizer.css";
+import { SheetHandle } from "./SheetHandle";
 
 function Tile({
   doc,
@@ -343,6 +344,7 @@ export default function Organizer({
       {(panel || busy) && (
         <div className="shade">
           <section>
+            <SheetHandle disabled={busy} close={() => setPanel("")} />
             <h3>{busy ? "Saving…" : panel}</h3>
             {!busy && (
               <>

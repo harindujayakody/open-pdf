@@ -9,6 +9,7 @@ function transition(change: () => void, back = false) {
   document.startViewTransition(() => flushSync(change));
 }
 import { Preferences, formatSize } from "./Preferences";
+import { SheetHandle } from "./SheetHandle";
 import { Desk } from "./Desk";
 import {
   Plus,
@@ -965,6 +966,7 @@ function App() {
             onClick={() => (view ? fail("") : reset())}
           >
             <section onClick={(e) => e.stopPropagation()}>
+              <SheetHandle disabled={busy} close={() => (view ? fail("") : reset())} />
               <button
                 className="close"
                 aria-label="Close"

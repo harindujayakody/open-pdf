@@ -68,7 +68,7 @@ test("accessibility audit, focus containment and invalid file recovery", async (
   const modal = page.getByRole("dialog");
   await expect(modal).toContainText("Choose a valid PDF");
   await page.keyboard.press("Tab");
-  await expect(modal.locator("button")).toBeFocused();
+  await expect(modal.locator("button:focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
 });
