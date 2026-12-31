@@ -1,0 +1,62 @@
+name: iOS simulator smoke
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install and build web assets
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+      - name: Verify default native configuration
+        run: |
+          test -z "${OPENPDF_FIREBASE:-}"
+          if grep -qi firebase ios/App/CapApp-SPM/Package.swift; then
+            echo 'Firebase unexpectedly included in the default build' >&2
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' ios/App/App/Info.plist
+          test -f ios/App/App/public/pdf-assets/eng.traineddata
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/openpdf-derived" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Launch on an iPhone simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          DEVICE_ID=$(python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); devices=[d for runtime,items in data["devices"].items() if "iOS" in runtime for d in items if d.get("isAvailable") and "iPhone" in d["name"]]; print(devices[0]["udid"] if devices else "")' "$RUNNER_TEMP/devices.json")
+          if [ -z "$DEVICE_ID" ]; then echo 'No iPhone simulator runtime is available' >&2; exit 1; fi
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$RUNNER_TEMP/openpdf-derived/Build/Products/Debug-iphonesimulator/App.app"
+          LAUNCH_RESULT=$(xcrun simctl launch "$DEVICE_ID" app.folio.pdf)
+          echo "$LAUNCH_RESULT"
+          APP_PID=${LAUNCH_RESULT##* }
+          sleep 10
+          kill -0 "$APP_PID"
+          xcrun simctl io "$DEVICE_ID" screenshot "$RUNNER_TEMP/openpdf-ios.png"
+      - name: Save simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshot
+          path: ${{ runner.temp }}/openpdf-ios.png
+          if-no-files-found: ignore
