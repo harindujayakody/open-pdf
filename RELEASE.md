@@ -22,4 +22,4 @@ Settings enables opt-in native crash reporting and notification subscription to 
 
 ## Device review before distribution
 
-Check edge detection, camera cancellation, multi-page scans, form field positions, OCR language limitations, large files, consent availability, banner placement with system insets, notification opt-out and crash delivery on supported devices. Inspect exported copies independently.
+Follow the [native verification guide](docs/NATIVE_VERIFICATION.md) for scanner, OCR, form, banner and device checks. Inspect exported copies independently. Verify notification opt-out and crash delivery when Firebase is enabled.
