@@ -4,6 +4,7 @@
   --muted: #586961;
   --line: #e2eae5;
 }
+:root[data-theme="dark"] .brand img { content: url("/mark-reversed.svg"); }
 header,
 .drawerTitle {
   height: 66px;

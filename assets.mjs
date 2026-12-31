@@ -1,65 +1,33 @@
+// Generate splash bitmaps from the supplied brand masters. Launcher resources
+// are maintained separately from the brand kit's Android and iOS icons.
 import fs from "node:fs";
 import { chromium } from "playwright";
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage();
-const svg = fs.readFileSync("public/mark.svg", "utf8");
-async function draw(path, width, height, size, color) {
-  const data = await page.evaluate(
-    async ({ svg, width, height, size, color }) => {
-      const img = new Image();
-      img.src = "data:image/svg+xml," + encodeURIComponent(svg);
-      await img.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 0, width, height);
-      }
-      ctx.drawImage(img, (width - size) / 2, (height - size) / 2, size, size);
-      return canvas.toDataURL().split(",")[1];
-    },
-    { svg, width, height, size, color },
-  );
-  fs.writeFileSync(path, Buffer.from(data, "base64"));
+const masters = Object.fromEntries(["light", "dark"].map(mode => [
+  mode, fs.readFileSync(`assets/brand/splash/openpdf-splash-${mode}.svg`, "utf8")
+]));
+async function render(path, mode) {
+  const old = fs.readFileSync(path);
+  const width = old.readUInt32BE(16), height = old.readUInt32BE(20);
+  const bytes = await page.evaluate(async ({svg, width, height}) => {
+    const img = new Image();
+    img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    // Cover retains the artwork's proportions, including in landscape.
+    const scale = Math.max(width / img.width, height / img.height);
+    ctx.drawImage(img, (width-img.width*scale)/2, (height-img.height*scale)/2, img.width*scale, img.height*scale);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, {svg: masters[mode], width, height});
+  fs.writeFileSync(path, Buffer.from(bytes, "base64"));
 }
-const ios = "ios/App/App/Assets.xcassets/";
-await draw(
-  ios + "AppIcon.appiconset/AppIcon-512@2x.png",
-  1024,
-  1024,
-  1024,
-  "#3da639",
-);
-const dir = ios + "Splash.imageset/";
-const json = JSON.parse(fs.readFileSync(dir + "Contents.json"));
-json.images = json.images.filter((i) => !i.appearances);
-for (const item of [...json.images]) {
-  const scale = parseInt(item.scale);
-  await draw(dir + item.filename, 2732, 2732, 86 * scale, "#ffffff");
-  await draw(dir + "dark-" + item.filename, 2732, 2732, 86 * scale, "#000000");
-  json.images.push({
-    ...item,
-    filename: "dark-" + item.filename,
-    appearances: [{ appearance: "luminosity", value: "dark" }],
-  });
-}
-fs.writeFileSync(dir + "Contents.json", JSON.stringify(json, null, 2));
-const res = "android/app/src/main/res/";
-for (const path of fs
-  .readdirSync(res, { recursive: true })
-  .filter((p) => p.endsWith(".png") && !p.includes("night"))) {
-  const bytes = fs.readFileSync(res + path);
-  const w = bytes.readUInt32BE(16),
-    h = bytes.readUInt32BE(20);
-  if (path.includes("splash")) {
-    const night = path.replace(/(drawable(?:-land|-port)?)/, "$1-night");
-    fs.mkdirSync(res + night.slice(0, -11), { recursive: true });
-    await draw(res + path, w, h, Math.min(w, h) * 0.22, "#ffffff");
-    await draw(res + night, w, h, Math.min(w, h) * 0.22, "#000000");
-  } else if (path.includes("ic_launcher"))
-    await draw(res + path, w, h, path.includes("foreground") ? w * 0.6 : w);
+for (const root of ["android/app/src/main/res", "ios/App/App/Assets.xcassets/Splash.imageset"]) {
+  for (const path of fs.readdirSync(root, {recursive:true})) {
+    if (typeof path !== "string" || !path.endsWith(".png") || !path.includes("splash")) continue;
+    await render(root + "/" + path, /night|dark/i.test(path) ? "dark" : "light");
+  }
 }
 await browser.close();
-

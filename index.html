@@ -18,18 +18,18 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: #ffffff;
+        background: #e6f5e6 url("/splash-light.svg") center / cover no-repeat;
       }
       @media (prefers-color-scheme: dark) {
         #launch {
-          background: #000000;
+          background: #102a1a url("/splash-dark.svg") center / cover no-repeat;
         }
       }
     </style>
   </head>
   <body>
     <div id="root">
-      <div id="launch"><img src="/mark.svg" width="86" alt="OpenPDF" /></div>
+      <div id="launch" role="status" aria-label="Opening OpenPDF"></div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
