@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import {
   AdMob,
   AdmobConsentStatus,
   BannerAdSize,
   BannerAdPosition,
+  BannerAdPluginEvents,
 } from "@capacitor-community/admob";
 import { ChevronRight } from "lucide-react";
 import { createBannerCoordinator } from "./bannerCoordinator";
@@ -50,11 +51,15 @@ const banners = createBannerCoordinator({
 });
 export function Banner() {
   const slot = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
   useEffect(() => {
     if (!native || localStorage.ads === "off") return;
+    let active = true;
+    let listening = false;
+    let listener: PluginListenerHandle | undefined;
     const banner = banners.mount();
     const update = () => {
-      if (slot.current)
+      if (listening && slot.current)
         banner.update(
           Math.max(
             0,
@@ -68,15 +73,38 @@ export function Banner() {
     const observer = new ResizeObserver(update);
     if (slot.current) observer.observe(slot.current);
     window.addEventListener("resize", update);
-    update();
+    // Native banner loading is asynchronous. Reserve space only while the
+    // plugin reports a displayed ad, including after a failed load or denial.
+    void AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
+      if (active)
+        setHeight(
+          Number.isFinite(size.height) && size.height > 0
+            ? Math.ceil(size.height) + 24
+            : 0,
+        );
+    })
+      .then((handle) => {
+        if (!active) {
+          void handle.remove();
+          return;
+        }
+        listener = handle;
+        listening = true;
+        update();
+      })
+      .catch(() => {
+        // Without size events we cannot safely position the native overlay.
+      });
     return () => {
+      active = false;
+      if (listener) void listener.remove();
       observer.disconnect();
       window.removeEventListener("resize", update);
       banner.dispose();
     };
   }, []);
   return native && localStorage.ads !== "off" ? (
-    <div ref={slot} style={{ height: 74 }} />
+    <div ref={slot} className="bannerSlot" style={{ height }} />
   ) : null;
 }
 export function Services() {
